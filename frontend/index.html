@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskBoard — Планер задач</title>
+  <script src="https://unpkg.com" crossorigin></script>
+  <script src="https://unpkg.com" crossorigin></script>
+  <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #131c1a;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 420px;
+      background-color: #1c2926;
+      color: #ffffff;
+      border-radius: 28px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .menu-btn {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .calendar-mini {
+      background: rgba(255,255,255,0.05);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: #a3b5b0;
+    }
+    .calendar-mini strong { display: block; color: #fff; margin-bottom: 8px; font-size: 14px; }
+    .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-active { background: #74a87e; color: #1c2926; font-weight: bold; border-radius: 6px; padding: 2px 0; }
+    .tabs {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      color: #8fa19c;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { color: #ffffff; border-bottom: 2px solid #74a87e; padding-bottom: 4px; }
+    .task-card {
+      background: #f5f5f5;
+      color: #1c2926;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .task-card h3 { font-size: 17px; margin-bottom: 6px; }
+    .task-card p { font-size: 13px; color: #555; margin-bottom: 14px; line-height: 1.4; }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dark-btn {
+      background: #22302d;
+      color: #ffffff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .dark-btn:hover { background: #2f423e; }
+    .dates-meta { font-size: 11px; color: #666; text-align: right; }
+    .profile-header { text-align: center; margin-bottom: 20px; }
+    .avatar {
+      width: 90px; height: 90px; border-radius: 50%;
+      background: #74a87e; margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; font-weight: bold; color: #1c2926;
+    }
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .green-tile {
+      background: #74a87e;
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .add-tile {
+      background: #74a87e;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      min-height: 90px;
+      font-size: 32px;
+      cursor: pointer;
+    }
+    .white-sheet {
+      background: #f5f5f5;
+      color: #1c2926;
+      border-radius: 20px;
+      padding: 22px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .input-field {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d0d0d0;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    .error-msg { color: #d32f2f; font-size: 13px; margin-bottom: 10px; }
+    .full-btn {
+      width: 100%;
+      padding: 12px;
+      background: #22302d;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const API_URL = 'http://127.0.0.1:8000';
+
+    const FALLBACK_TASKS = [
+      { id: 1, title: 'Задача 1: Сверстать главный экран', description: 'Краткое описание блока с двумя строчками для планера задач.', assignee: 'Шумкова Татьяна', due_date: '17.02.25', status: 'active' },
+      { id: 2, title: 'Задача 2: Настроить API на FastAPI', description: 'Реализовать сохранение и получение задач из базы данных SQLite.', assignee: 'Шумкова Татьяна', due_date: '18.02.25', status: 'active' },
+      { id: 3, title: 'Задача 3: Прототип в Figma', description: 'Собрать экраны Main, Profile и форму добавления новой задачи.', assignee: 'Шумкова Татьяна', due_date: '15.02.25', completed_date: '17.02.25', status: 'completed' }
+    ];
+
+    function App() {
+      const [screen, setScreen] = useState('main');
+      const [tab, setTab] = useState('active');
+      const [tasks, setTasks] = useState(FALLBACK_TASKS);
+      const [selectedTask, setSelectedTask] = useState(null);
+
+      const [title, setTitle] = useState('');
+      const [description, setDescription] = useState('');
+      const [assignee, setAssignee] = useState('');
+      const [dueDate, setDueDate] = useState('');
+      const [formError, setFormError] = useState('');
+
+      const loadTasks = async () => {
+        try {
+          const res = await fetch(`${API_URL}/tasks`);
+          if (res.ok) {
+            const data = await res.json();
+            setTasks(data);
+          }
+        } catch (e) {}
+      };
+
+      useEffect(() => { loadTasks(); }, []);
+
+      const handleCreate = async (e) => {
+        e.preventDefault();
+        if (!title.trim() || !description.trim() || !assignee.trim() || !dueDate.trim()) {
+          setFormError('Заполните все поля формы!');
+          return;
+        }
+        setFormError('');
+
+        const newPayload = { title, description, assignee, due_date: dueDate };
+        try {
+          const res = await fetch(`${API_URL}/tasks`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newPayload)
+          });
+          if (res.ok) {
+            await loadTasks();
+          } else {
+            throw new Error();
+          }
+        } catch (err) {
+          setTasks([{ id: Date.now(), ...newPayload, status: 'active' }, ...tasks]);
+        }
+
+        setTitle(''); setDescription(''); setAssignee(''); setDueDate('');
+        setTab('active');
+        setScreen('main');
+      };
+
+      const handleComplete = async (task) => {
+        try {
+          const res = await fetch(`${API_URL}/tasks/${task.id}/complete`, { method: 'PATCH' });
+          if (res.ok) {
+            await loadTasks();
+          } else {
+            throw new Error();
+          }
+        } catch (err) {
+          setTasks(tasks.map(t => t.id === task.id ? { ...t, status: 'completed', completed_date: '01.12.26' } : t));
+        }
+        setTab('completed');
+        setScreen('main');
+      };
+
+      const filteredTasks = tasks.filter(t => t.status === tab);
+
+      return (
+        <div className="phone-frame">
+          <div className="top-bar">
+            <button className="menu-btn" onClick={() => setScreen(screen === 'profile' ? 'main' : 'profile')}>
+              {screen === 'main' ? '≡' : '←'}
+            </button>
+            <span style={{ fontSize: '14px', color: '#a3b5b0' }}>TaskBoard</span>
+            <span style={{ width: '24px' }}></span>
+          </div>
+
+          {screen === 'main' && (
+            <>
+              <div className="calendar-mini">
+                <strong>Декабрь 2026</strong>
+                <div className="cal-days">
+                  {['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => <span key={d}>{d}</span>)}
+                  {Array.from({ length: 14 }, (_, i) => i + 1).map((n) => (
+                    <span key={n} className={n === 1 ? 'cal-active' : ''}>{n}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="tabs">
+                <button className={`tab-btn ${tab === 'active' ? 'active' : ''}`} onClick={() => setTab('active')}>
+                  Активные
+                </button>
+                <button className={`tab-btn ${tab === 'completed' ? 'active' : ''}`} onClick={() => setTab('completed')}>
+                  Выполнены
+                </button>
+              </div>
+
+              <div>
+                {filteredTasks.map(task => (
+                  <div key={task.id} className="task-card">
+                    <h3>{task.title}</h3>
+                    <p>{task.description}</p>
+                    <div className="card-footer">
+                      <button className="dark-btn" onClick={() => { setSelectedTask(task); setScreen('details'); }}>
+                        подробнее
+                      </button>
+                      <div className="dates-meta">
+                        <div>Назначено: {task.due_date}</div>
+                        {task.completed_date && <div>Выполнено: {task.completed_date}</div>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {screen === 'profile' && (
+            <>
+              <div className="profile-header">
+                <div className="avatar">ТШ</div>
+                <h3>Шумкова Татьяна</h3>
