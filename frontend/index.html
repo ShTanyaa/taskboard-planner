@@ -297,3 +297,59 @@
               <div className="profile-header">
                 <div className="avatar">ТШ</div>
                 <h3>Шумкова Татьяна</h3>
+                <p style={{ fontSize: '13px', color: '#a3b5b0', marginTop: '4px' }}>Назначенные задачи:</p>
+              </div>
+              <div className="profile-grid">
+                {tasks.slice(0, 3).map(t => (
+                  <div key={t.id} className="green-tile" onClick={() => { setSelectedTask(t); setScreen('details'); }}>
+                    <strong>{t.title}</strong>
+                    <span>Статус: {t.status === 'active' ? 'Активна' : 'Выполнена'}</span>
+                  </div>
+                ))}
+                <button className="add-tile" onClick={() => setScreen('create')}>+</button>
+              </div>
+            </>
+          )}
+
+          {screen === 'details' && selectedTask && (
+            <div className="white-sheet">
+              <div>
+                <h2 style={{ marginBottom: '12px' }}>{selectedTask.title}</h2>
+                <p style={{ color: '#444', marginBottom: '16px' }}>{selectedTask.description}</p>
+                <p style={{ fontSize: '13px', color: '#666' }}><strong>Ответственный:</strong> {selectedTask.assignee}</p>
+                <p style={{ fontSize: '13px', color: '#666', marginTop: '6px' }}><strong>Срок:</strong> {selectedTask.due_date}</p>
+              </div>
+              {selectedTask.status === 'active' ? (
+                <button className="full-btn" onClick={() => handleComplete(selectedTask)}>
+                  Пометить как выполненное
+                </button>
+              ) : (
+                <button className="full-btn" onClick={() => setScreen('main')}>
+                  Задача уже выполнена (Назад)
+                </button>
+              )}
+            </div>
+          )}
+
+          {screen === 'create' && (
+            <form className="white-sheet" onSubmit={handleCreate}>
+              <div>
+                <h2 style={{ marginBottom: '16px' }}>Добавление задачи</h2>
+                <input className="input-field" placeholder="Название" value={title} onChange={e => setTitle(e.target.value)} />
+                <input className="input-field" placeholder="Описание" value={description} onChange={e => setDescription(e.target.value)} />
+                <input className="input-field" placeholder="Ответственный" value={assignee} onChange={e => setAssignee(e.target.value)} />
+                <input className="input-field" placeholder="Дата (например, 20.02.25)" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+                {formError && <div className="error-msg">{formError}</div>}
+              </div>
+              <button type="submit" className="full-btn">Добавить</button>
+            </form>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
